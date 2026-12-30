@@ -48,7 +48,7 @@ button{width:100%;min-height:42px;border:0;border-radius:999px;font:700 13px sys
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // keep shared design links (?design= or #d=) on the way to the editor
-  const open = () => location.replace('editor.html' + location.search + location.hash);
+  const open = () => location.replace((/[?&]design=|#d=/.test(location.search + location.hash) ? 'editor.html' : 'home.html') + location.search + location.hash);
   let dismissed = false;
   try { dismissed = Date.now() - localStorage.getItem('pixstudio-install-later') < 7 * 864e5; } catch {}
   let prompt = null, shown = false, ready = false;
