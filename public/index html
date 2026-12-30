@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pixstudio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#121212">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(circle at 50% 35%,#15391f,#000 65%);color:#fff;font:14px system-ui,sans-serif;display:grid;place-items:center;text-align:center;user-select:none}
+main{display:grid;justify-items:center;gap:14px}
+main img{width:88px;height:88px;border-radius:22px;box-shadow:0 12px 40px #1ed76055;animation:pop .6s ease-out}
+h1{font-size:24px;letter-spacing:-.02em}
+.bar{width:120px;height:3px;border-radius:3px;background:#ffffff1f;overflow:hidden}
+.bar::after{content:'';display:block;width:40%;height:100%;background:#1ed760;animation:load 1s ease-in-out infinite}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+dialog{margin:auto auto max(12px,env(safe-area-inset-bottom));width:min(360px,calc(100% - 24px));padding:20px;border:1px solid #ffffff22;border-radius:20px;background:#181818cc;color:#fff;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);text-align:center}
+dialog::backdrop{background:#0008}
+dialog p{color:#b3b3b3;margin:8px 0 16px;line-height:1.5}
+button{width:100%;min-height:42px;border:0;border-radius:999px;font:700 13px system-ui,sans-serif;cursor:pointer}
+#install{background:#1ed760;color:#000;margin-bottom:8px}
+#later{background:#ffffff14;color:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon-192.png" alt="">
+  <h1>Pixstudio</h1>
+  <div class="bar" role="progressbar" aria-label="Loading"></div>
+</main>
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <h2 id="dlgTitle">Install Pixstudio</h2>
+  <p id="text">Open it from your home screen, full screen, like any other app.</p>
+  <button id="install">Install app</button>
+  <button id="later">Continue in browser</button>
+</dialog>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // keep shared design links (?design= or #d=) on the way to the editor
+  const open = () => location.replace('editor.html' + location.search + location.hash);
+  let dismissed = false;
+  try { dismissed = Date.now() - localStorage.getItem('pixstudio-install-later') < 7 * 864e5; } catch {}
+  let prompt = null, shown = false, ready = false;
+  const skip = standalone || dismissed || /[?&]design=|#d=/.test(location.search + location.hash);
+  const show = () => { if (shown || skip) return; shown = true; $('dlg').showModal(); };
+  const later = () => { try { localStorage.setItem('pixstudio-install-later', Date.now()); } catch {} open(); };
+
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; if (ready) show(); });
+  addEventListener('appinstalled', open);
+  $('later').onclick = later;
+  $('dlg').addEventListener('cancel', e => { e.preventDefault(); later(); });
+  $('install').onclick = async () => {
+    if (!prompt) return later();
+    prompt.prompt();
+    const { outcome } = await prompt.userChoice;
+    outcome === 'accepted' ? open() : later();
+  };
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  setTimeout(() => {
+    ready = true;
+    if (skip) return open();
+    if (ios) { $('text').textContent = 'Tap the Share button, then “Add to Home Screen”.'; $('install').hidden = true; return show(); }
+    if (prompt) return show();
+    // give a slow install prompt a moment before moving on
+    setTimeout(() => shown || open(), 1500);
+  }, standalone ? 900 : 1400);
+})();
+</script>
+</body>
+</html>
