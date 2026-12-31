@@ -186,7 +186,7 @@
 
       async function resolveDestination() {
         if (hasSharedDesign) {
-          return `editor-v2.html${location.search}${location.hash}`;
+          return `editor${location.search}${location.hash}`;
         }
 
         // Check ongoing/active project or first-timer state
@@ -211,7 +211,7 @@
 
         // First-timer with no project -> open editor starter
         if (projects.length === 0) {
-          return `editor-v2.html${location.search}`;
+          return `editor${location.search}`;
         }
 
         // Existing ongoing project -> open editor for that project/graphic
@@ -219,11 +219,11 @@
           const params = new URLSearchParams(location.search);
           params.set('project', activeProject.id);
           if (activeGraphic?.id) params.set('graphic', activeGraphic.id);
-          return `editor-v2.html?${params.toString()}${location.hash}`;
+          return `editor?${params.toString()}${location.hash}`;
         }
 
         // Default after setup -> Home
-        return `home-v2.html${location.search}${location.hash || '#/home'}`;
+        return `home${location.search}${location.hash || '#/home'}`;
       }
 
       async function openDestination() {
