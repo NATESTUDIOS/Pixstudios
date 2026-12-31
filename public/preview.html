@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Pixstudio · Preview</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#121212">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --primary: #1ed760;
+      --primary-hover: #3be477;
+      --primary-subtle: rgba(30, 215, 96, 0.14);
+      --on-primary: #000;
+      --bg: #070709;
+      --surface: #111114;
+      --surface-1: #17171c;
+      --surface-2: #202028;
+      --surface-hover: #292934;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-1: #f4f5f8;
+      --text-2: rgba(244, 245, 248, 0.72);
+      --text-3: rgba(244, 245, 248, 0.46);
+      --red: #ef4444;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    }
+    [data-theme="light"] {
+      --bg: #eef0f4;
+      --surface: #ffffff;
+      --surface-1: #f7f8fa;
+      --surface-2: #eceef3;
+      --surface-hover: #e2e5ec;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.16);
+      --text-1: #0e1015;
+      --text-2: #444954;
+      --text-3: #6b7280;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text-1);
+      font: 13px/1.45 Inter, system-ui, -apple-system, sans-serif;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+    .hdr-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .hdr-titles { min-width: 0; }
+    .hdr-titles h1 { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-titles small { display: block; font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button, a.btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-1);
+      font: 700 11.5px/1 Inter, system-ui, sans-serif;
+      padding: 8px 12px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 130ms var(--ease-spring), background 150ms ease, border-color 150ms ease;
+    }
+    button:active, a.btn:active { transform: scale(0.94); }
+    button:hover, a.btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+    .p { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .p:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+    .stage-wrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      overflow: auto;
+      background:
+        radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 55%),
+        var(--bg);
+    }
+    .checker {
+      position: relative;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      background-color: #1a1a20;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.05) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.05) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.05) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.05) 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      transition: transform 180ms var(--ease-spring);
+    }
+    canvas { display: block; max-width: 100%; height: auto; }
+
+    .empty {
+      text-align: center;
+      color: var(--text-3);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 28px 20px;
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+      max-width: 360px;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-3);
+    }
+    .strip { display: flex; gap: 6px; overflow-x: auto; max-width: 65vw; padding-bottom: 2px; }
+    .thumb-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-1); border: 1px solid var(--border);
+      color: var(--text-2); font-size: 11px; font-weight: 700; white-space: nowrap;
+      cursor: pointer;
+    }
+    .thumb-pill.on { background: var(--primary-subtle); color: var(--primary); border-color: var(--primary); }
+
+    .toast-mount {
+      position: fixed; bottom: calc(58px + env(safe-area-inset-bottom)); left: 50%;
+      transform: translateX(-50%); z-index: 1200; display: grid; gap: 6px; pointer-events: none;
+    }
+    .toast {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface-1); color: var(--text-1);
+      border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 8px 14px; font-size: 11.5px; font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .toast-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+    .toast.error .toast-dot { background: var(--red); }
+
+    @media (max-width: 640px) {
+      .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-left">
+      <a class="btn" id="backLink" href="home-v2.html#/home">‹ Back</a>
+      <div class="hdr-titles">
+        <h1 id="title">Preview</h1>
+        <small id="meta">Loading graphic…</small>
+      </div>
+    </div>
+    <div class="bar">
+      <button type="button" class="hide-sm" id="zoomOut" title="Zoom out">−</button>
+      <button type="button" class="hide-sm" id="zoomReset" title="Fit to screen">100%</button>
+      <button type="button" class="hide-sm" id="zoomIn" title="Zoom in">+</button>
+      <button type="button" id="themeBtn">Theme</button>
+      <a class="btn" id="editLink" href="editor-v2.html">Edit</a>
+      <button type="button" class="p" id="exportPng">Export PNG</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap" id="stageWrap">
+    <div class="checker" id="checker" hidden>
+      <canvas id="stage"></canvas>
+    </div>
+    <div class="empty" id="emptyState" hidden>
+      <strong id="emptyTitle">Nothing to preview</strong>
+      <span id="emptyDesc">Open a project graphic or return to Home to pick one.</span>
+      <a class="btn p" href="home-v2.html#/home">Go to Home</a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="strip" id="strip" aria-label="Project graphics"></div>
+    <span id="dims">—</span>
+  </footer>
+
+  <div class="toast-mount" id="toasts"></div>
+
+  <script src="store.js"></script>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+      const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+      const THEME_KEY = 'pixstudio-home-theme';
+
+      function applyTheme(t) {
+        document.documentElement.dataset.theme = t;
+        try { localStorage.setItem(THEME_KEY, t); } catch {}
+      }
+      applyTheme(read(THEME_KEY, 'dark'));
+
+      function toast(msg, type = 'info') {
+        const mount = $('toasts');
+        while (mount.children.length >= 3) mount.firstChild.remove();
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.innerHTML = `<span class="toast-dot"></span><span>${esc(msg)}</span>`;
+        mount.appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+
+      const params = new URLSearchParams(location.search);
+      let projectId = params.get('project') || '';
+      let graphicId = params.get('graphic') || '';
+      let currentProject = null;
+      let currentGraphic = null;
+      let zoom = 1;
+      let fitScale = 1;
+
+      function showEmpty(title, desc) {
+        $('checker').hidden = true;
+        $('emptyTitle').textContent = title;
+        $('emptyDesc').textContent = desc;
+        $('emptyState').hidden = false;
+        $('dims').textContent = '—';
+      }
+
+      function loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = reject;
+          im.src = src;
+        });
+      }
+
+      async function renderGraphic() {
+        const canvas = $('stage');
+        const ctx = canvas.getContext('2d');
+        const g = currentGraphic;
+        if (!g) return showEmpty('Graphic not found', 'This graphic may have been removed.');
+
+        const data = g.data || {};
+        const w = Math.max(1, Number(data.w) || 500);
+        const h = Math.max(1, Number(data.h) || 500);
+        canvas.width = w;
+        canvas.height = h;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = data.canvasBg || currentProject?.bg || '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+
+        // Draw strokes if present
+        if (Array.isArray(data.drawStrokes)) {
+          for (const s of data.drawStrokes) {
+            if (!Array.isArray(s.points) || s.points.length < 2) continue;
+            ctx.save();
+            ctx.strokeStyle = s.color || '#111111';
+            ctx.lineWidth = s.size || 4;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.globalAlpha = s.opacity ?? 1;
+            ctx.beginPath();
+            ctx.moveTo(s.points[0].x, s.points[0].y);
+            for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i].x, s.points[i].y);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Draw objects if present
+        if (Array.isArray(data.objects)) {
+          for (const obj of data.objects) {
+            if (obj.visible === false) continue;
+            ctx.save();
+            ctx.globalAlpha = obj.opacity ?? 1;
+            const cx = (obj.x || 0) + (obj.w || 0) / 2;
+            const cy = (obj.y || 0) + (obj.h || 0) / 2;
+            if (obj.rotation) {
+              ctx.translate(cx, cy);
+              ctx.rotate((obj.rotation * Math.PI) / 180);
+              ctx.translate(-cx, -cy);
+            }
+            if (obj.type === 'rect') {
+              ctx.fillStyle = obj.color || '#1ed760';
+              ctx.fillRect(obj.x || 0, obj.y || 0, obj.w || 100, obj.h || 100);
+            } else if (obj.type === 'text') {
+              ctx.fillStyle = obj.color || '#111111';
+              ctx.font = `${obj.fontWeight || 700} ${obj.fontSize || 28}px ${obj.fontFamily || 'Inter'}, system-ui, sans-serif`;
+              ctx.textBaseline = 'top';
+              ctx.fillText(obj.text || '', obj.x || 0, obj.y || 0, obj.w || undefined);
+            } else if (obj.type === 'image' && obj.src) {
+              try {
+                const im = await loadImage(obj.src);
+                ctx.drawImage(im, obj.x || 0, obj.y || 0, obj.w || im.width, obj.h || im.height);
+              } catch {}
+            }
+            ctx.restore();
+          }
+        }
+
+        // Fallback to saved thumbnail if canvas is essentially blank
+        if ((!data.objects?.length && !data.drawStrokes?.length) && g.thumb) {
+          try {
+            const im = await loadImage(g.thumb);
+            ctx.drawImage(im, 0, 0, w, h);
+          } catch {}
+        }
+
+        $('emptyState').hidden = true;
+        $('checker').hidden = false;
+        $('title').textContent = g.name || 'Untitled graphic';
+        $('meta').textContent = currentProject ? currentProject.name : 'Standalone preview';
+        $('dims').textContent = `${w} × ${h}px`;
+
+        const editParams = new URLSearchParams();
+        if (currentProject?.id) editParams.set('project', currentProject.id);
+        if (g.id) editParams.set('graphic', g.id);
+        $('editLink').href = `editor-v2.html?${editParams.toString()}`;
+        $('backLink').href = currentProject?.id ? `home-v2.html#/project/${encodeURIComponent(currentProject.id)}` : 'home-v2.html#/home';
+
+        computeFit();
+      }
+
+      function computeFit() {
+        const wrap = $('stageWrap');
+        const canvas = $('stage');
+        if (!canvas.width || !canvas.height) return;
+        const availW = Math.max(120, wrap.clientWidth - 48);
+        const availH = Math.max(120, wrap.clientHeight - 48);
+        fitScale = Math.min(1, availW / canvas.width, availH / canvas.height);
+        applyZoom();
+      }
+
+      function applyZoom() {
+        const canvas = $('stage');
+        const scale = fitScale * zoom;
+        canvas.style.width = `${Math.round(canvas.width * scale)}px`;
+        canvas.style.height = `${Math.round(canvas.height * scale)}px`;
+        $('zoomReset').textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function renderStrip() {
+        const strip = $('strip');
+        const list = currentProject?.graphics || [];
+        if (list.length <= 1) { strip.innerHTML = ''; return; }
+        strip.innerHTML = list.map(g =>
+          `<button type="button" class="thumb-pill ${g.id === currentGraphic?.id ? 'on' : ''}" data-gid="${esc(g.id)}">${esc(g.name || 'Untitled')}</button>`
+        ).join('');
+      }
+
+      async function init() {
+        if (!window.PixStore || typeof PixStore.all !== 'function') {
+          return showEmpty('Storage unavailable', 'PixStore could not be loaded.');
+        }
+        const all = await PixStore.all();
+        const projects = (all || []).filter(x => x && x.id !== '_library');
+
+        if (!projectId) {
+          try {
+            const ongoing = JSON.parse(sessionStorage.getItem('pixstudio-ongoing-project') || localStorage.getItem('pixstudio-ongoing-project') || 'null');
+            projectId = ongoing?.projectId || projects[0]?.id || '';
+            graphicId = ongoing?.graphicId || '';
+          } catch {}
+        }
+
+        currentProject = projects.find(p => p.id === projectId) || projects[0] || null;
+        if (!currentProject) {
+          return showEmpty('No projects yet', 'Create a project in Home or Editor to preview graphics.');
+        }
+
+        currentGraphic = (currentProject.graphics || []).find(g => g.id === graphicId) || currentProject.graphics?.[0] || null;
+        renderStrip();
+        await renderGraphic();
+      }
+
+      $('strip').addEventListener('click', async e => {
+        const pill = e.target.closest('[data-gid]');
+        if (!pill || !currentProject) return;
+        graphicId = pill.dataset.gid;
+        currentGraphic = (currentProject.graphics || []).find(g => g.id === graphicId) || null;
+        zoom = 1;
+        renderStrip();
+        await renderGraphic();
+      });
+
+      $('zoomIn').onclick = () => { zoom = Math.min(3, +(zoom + 0.25).toFixed(2)); applyZoom(); };
+      $('zoomOut').onclick = () => { zoom = Math.max(0.25, +(zoom - 0.25).toFixed(2)); applyZoom(); };
+      $('zoomReset').onclick = () => { zoom = 1; computeFit(); };
+      $('themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+      $('exportPng').onclick = () => {
+        const canvas = $('stage');
+        if (!canvas.width) return toast('Nothing to export', 'error');
+        const a = document.createElement('a');
+        a.download = `${(currentGraphic?.name || 'pixstudio-preview').toLowerCase().replace(/[^\w-]+/g, '-')}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+        toast('Exported PNG');
+      };
+
+      addEventListener('resize', computeFit);
+      init().catch(() => showEmpty('Could not load preview', 'Browser storage blocked reading this graphic.'));
+    })();
+  </script>
+</body>
+</html>
