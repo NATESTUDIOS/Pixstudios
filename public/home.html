@@ -1,142 +1,601 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pixstudio Home</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#121212"><link rel="apple-touch-icon" href="icon-192.png">
-<style>
-:root{--g:#1ed760}*{box-sizing:border-box;margin:0}
-body{background:#0a0a0a;color:#fff;font:13px Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-input,textarea{-webkit-user-select:text;user-select:text}
-nav{position:fixed;inset:auto 0 0;display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:#121212cc;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:5}
-nav a{display:grid;justify-items:center;gap:2px;color:#888;text-decoration:none;font-size:10px;font-weight:700;padding:4px 8px;border-radius:10px}nav a.on{color:var(--g)}
-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
-main{padding:calc(16px + env(safe-area-inset-top)) 14px 90px;max-width:1100px;margin:auto}
-@media(min-width:760px){nav{inset:0 auto 0 0;width:92px;flex-direction:column;justify-content:flex-start;gap:10px;padding-top:20px}main{margin-left:max(92px,calc((100% - 1100px)/2));padding:28px}}
-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}h1{font-size:22px;letter-spacing:-.02em}h2{font-size:14px;margin:20px 0 10px}small,.mute{color:#999}
-button,.b{border:0;border-radius:999px;background:#232323;color:#fff;font:700 12px inherit;font-family:inherit;padding:8px 14px;cursor:pointer}.p{background:var(--g);color:#000}
-input,select,textarea{width:100%;background:#232323;color:#fff;border:1px solid #ffffff18;border-radius:9px;padding:9px 11px;font:13px inherit;font-family:inherit}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bar input[type=search]{flex:1;min-width:140px}.bar select{width:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.card{background:#161616;border-radius:12px;padding:8px;display:grid;gap:6px;align-content:start;min-width:0}.card:hover{background:#1f1f1f}
-.cover{aspect-ratio:4/3;border-radius:8px;width:100%;object-fit:cover;background:#222;display:block;cursor:pointer}.contain{object-fit:contain}
-.card b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acts{display:flex;gap:4px;flex-wrap:wrap}.acts button{padding:4px 9px;font-size:10px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats div{background:#161616;border-radius:12px;padding:12px}.stats strong{display:block;font-size:20px;color:var(--g)}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.tabs a{white-space:nowrap;text-decoration:none}.tabs .on{background:#fff;color:#000}
-.empty{padding:26px;text-align:center;color:#999;border:1px dashed #333;border-radius:12px;grid-column:1/-1}
-dialog{margin:auto;width:min(420px,calc(100% - 20px));max-height:90dvh;border:1px solid #ffffff18;border-radius:18px;background:#181818ee;color:#fff;padding:16px}dialog::backdrop{background:#000a}
-dialog label{display:grid;gap:4px;margin-top:10px;font-size:11px;font-weight:700;color:#aaa}input[type=color]{height:38px;padding:3px}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:3px}
-</style></head><body>
-<nav id="nav"></nav><main id="view" aria-live="polite"></main><dialog id="dlg"></dialog>
-<script src="store.js"></script>
-<script>
-(() => {
-const $ = s => document.querySelector(s), view = $('#view'), dlg = $('#dlg');
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const ago = t => { const m = (Date.now() - t) / 6e4; return m < 1 ? 'just now' : m < 60 ? `${m | 0}m ago` : m < 1440 ? `${m / 60 | 0}h ago` : `${m / 1440 | 0}d ago`; };
-let projects = [], library = { id: '_library', assets: [] }, query = '', order = 'recent';
-const CONCEPTS = ['Brand', 'Social media', 'App or website', 'Event', 'Personal'];
-const STARTERS = [['Blank square', 500, 500], ['Story', 360, 640, 'Your story'], ['Poster', 400, 500, 'Big idea'], ['App screen', 390, 844, 'Welcome'], ['Wide banner', 640, 360, 'Announcement']];
-const save = async (p, note) => { p.updated = Date.now(); if (note) p.activity = [{ text: note, at: p.updated }, ...(p.activity || [])].slice(0, 20); try { await PixStore.put(p); } catch { alert('Could not save. Device storage may be full.'); } await load(); };
-async function load() { const all = await PixStore.all(); library = all.find(x => x.id === '_library') || library; projects = all.filter(x => x.id !== '_library'); render(); }
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Pixstudio · Home</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#121212">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --primary: #1ed760;
+      --primary-hover: #3be477;
+      --primary-subtle: rgba(30, 215, 96, 0.14);
+      --on-primary: #000;
+      --bg: #070709;
+      --surface: #111114;
+      --surface-1: #17171c;
+      --surface-2: #202028;
+      --surface-hover: #292934;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --divider: rgba(255, 255, 255, 0.06);
+      --text-1: #f4f5f8;
+      --text-2: rgba(244, 245, 248, 0.72);
+      --text-3: rgba(244, 245, 248, 0.46);
+      --green: #1ed760;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+      --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    }
 
-const file = (accept, done) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && done(i.files[0]); i.click(); };
-const dataURL = f => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
-async function shrink(f, max = 1400) { const src = await dataURL(f); if (f.type.includes('svg')) return src; const im = new Image(); im.src = src; await im.decode(); const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/webp', .86); }
+    [data-theme="light"] {
+      --bg: #eef0f4;
+      --surface: #ffffff;
+      --surface-1: #f7f8fa;
+      --surface-2: #eceef3;
+      --surface-hover: #e2e5ec;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.16);
+      --divider: rgba(0, 0, 0, 0.06);
+      --text-1: #0e1015;
+      --text-2: #444954;
+      --text-3: #6b7280;
+    }
 
-function ask(title, html, ok, label = 'Save') {
-  dlg.innerHTML = `<form method="dialog"><h2 style="margin:0">${esc(title)}</h2>${html}<div class="bar" style="justify-content:flex-end;margin-top:16px"><button type="button" data-x>Cancel</button><button class="p">${label}</button></div></form>`;
-  dlg.querySelector('[data-x]').onclick = () => dlg.close();
-  dlg.querySelector('form').onsubmit = e => { e.preventDefault(); const data = new FormData(e.target); dlg.close(); ok(data); };
-  dlg.showModal();
-}
-const projectFields = p => `<label>Project name<input name="name" required maxlength="60" value="${esc(p.name)}"></label>
-<label>Description (optional)<textarea name="desc" rows="2">${esc(p.desc)}</textarea></label>
-<label>Concept<select name="concept">${CONCEPTS.map(c => `<option ${c === p.concept ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-<label>Team (optional)<input name="team" value="${esc(p.team)}"></label>
-<label>Theme colors (up to three)</label><div class="bar" style="flex-wrap:nowrap">${[0, 1, 2].map(i => `<input type="color" name="c${i}" aria-label="Color ${i + 1}" value="${esc(p.colors?.[i] || ['#1ed760', '#6d5ef8', '#ffffff'][i])}">`).join('')}</div>
-<label>Project portrait<input type="file" name="portrait" accept="image/*"></label>`;
-async function fill(p, d) {
-  Object.assign(p, { name: d.get('name').trim() || 'Untitled', desc: d.get('desc').trim(), concept: d.get('concept'), team: d.get('team').trim(), colors: [0, 1, 2].map(i => d.get('c' + i)) });
-  const f = d.get('portrait'); if (f?.size) p.portrait = await shrink(f, 700).catch(() => p.portrait);
-  return p;
-}
-const createProject = then => ask('New project', projectFields({}), async d => { const p = await fill({ id: uid(), graphics: [], assets: [], bg: '#ffffff', created: Date.now() }, d); await save(p, 'Project created'); then ? then(p) : location.hash = '#/project/' + p.id; }, 'Create');
-const openEditor = (p, g) => location.href = `editor.html?project=${p.id}&graphic=${g.id}`;
-async function newGraphic(p, t) {
-  const data = t.data ? structuredClone(t.data) : { objects: t.text ? [{ id: 'o1', type: 'text', text: t.text, x: 30, y: Math.round(t.h / 3), w: t.w - 60, h: 60, fontSize: 34, fontWeight: 800, fontFamily: 'Inter', color: p.colors?.[0] || '#111111', opacity: 1, rotation: 0, visible: true, locked: false }] : [], drawStrokes: [], canvasBg: p.bg || '#ffffff', w: t.w, h: t.h, nextId: 2 };
-  const g = { id: uid(), name: t.name || 'Untitled graphic', data, thumb: t.thumb, updated: Date.now() };
-  p.graphics.unshift(g); await save(p, `Added ${g.name}`); openEditor(p, g);
-}
-const templates = () => [...read('pixstudio-templates', []).map(t => ({ name: t.name, data: t.data, thumb: t.thumb, saved: t.id })), ...STARTERS.map(([name, w, h, text]) => ({ name, w, h, text }))];
-function useTemplate(t) {
-  if (!projects.length) return createProject(p => newGraphic(p, t));
-  ask('Add to which project?', `<label>Project<select name="p">${projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>`, d => newGraphic(projects.find(p => p.id === d.get('p')), t), 'Open in editor');
-}
+    *, *::before, *::after { box-sizing: border-box; margin: 0; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text-1);
+      font: 13px/1.45 Inter, system-ui, -apple-system, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+    input, textarea { -webkit-user-select: text; user-select: text; }
 
-const img = (src, cls, act, id, alt) => src ? `<img class="cover ${cls}" src="${esc(src)}" alt="${esc(alt)}" data-act="${act}" data-id="${esc(id)}">` : `<div class="cover" data-act="${act}" data-id="${esc(id)}" style="display:grid;place-items:center;font-size:22px;font-weight:800">${esc(alt).slice(0, 1)}</div>`;
-const projectCard = p => `<article class="card">${img(p.portrait || p.graphics[0]?.thumb, '', 'open', p.id, p.name)}<b>${esc(p.name)}</b><small>${p.graphics.length} graphics · ${ago(p.updated)}</small><div>${(p.colors || []).map(c => `<i class="dot" style="background:${esc(c)}"></i>`).join('')}</div><div class="acts"><button data-act="rename" data-id="${esc(p.id)}">Rename</button><button data-act="dup" data-id="${esc(p.id)}">Duplicate</button><button data-act="del" data-id="${esc(p.id)}">Delete</button></div></article>`;
-const sorted = () => projects.filter(p => `${p.name} ${p.desc} ${p.team} ${p.concept}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => order === 'name' ? a.name.localeCompare(b.name) : order === 'created' ? b.created - a.created : b.updated - a.updated);
-const list = () => sorted().map(projectCard).join('') || `<div class="empty">${query ? 'No projects match your search.' : 'No projects yet. Create one to start designing.'}</div>`;
-const finder = () => `<div class="bar"><input type="search" id="q" placeholder="Search projects" value="${esc(query)}"><select id="sort" aria-label="Sort">${[['recent', 'Recent'], ['name', 'Name'], ['created', 'Newest']].map(([v, n]) => `<option value="${v}" ${v === order ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
-const assetGrid = (owner) => `<div class="bar"><button class="p" data-act="addAsset" data-id="${esc(owner.id)}">Upload image or SVG</button></div><h2>Images and SVGs</h2><div class="grid">${owner.assets.map((a, i) => `<article class="card">${img(a.src, 'contain', '', '', a.name)}<b>${esc(a.name)}</b><div class="acts"><button data-act="delAsset" data-id="${esc(owner.id)}" data-i="${i}">Delete</button></div></article>`).join('') || '<div class="empty">Nothing uploaded yet.</div>'}</div>`;
+    /* Responsive Navigation: Mobile bottom bar, Desktop glass sidebar */
+    nav {
+      position: fixed;
+      inset: auto 10px 10px;
+      display: flex;
+      justify-content: space-around;
+      padding: 6px;
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--surface) 76%, transparent);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      z-index: 20;
+    }
+    nav a {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      color: var(--text-3);
+      text-decoration: none;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 12px;
+      transition: background 150ms ease, color 150ms ease, transform 140ms var(--ease-spring);
+    }
+    nav a:active { transform: scale(0.93); }
+    nav a.on { color: var(--primary); background: var(--primary-subtle); }
+    svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-const pages = {
-  home() {
-    const count = projects.reduce((n, p) => n + p.graphics.length, 0), recent = [...projects].sort((a, b) => b.updated - a.updated);
-    const acts = projects.flatMap(p => (p.activity || []).map(a => ({ ...a, p: p.name }))).sort((a, b) => b.at - a.at).slice(0, 6);
-    return `<header><div><small>Welcome back</small><h1>Your studio</h1></div><button class="p" data-act="new">+ New project</button></header>
-    <div class="stats"><div><strong>${projects.length}</strong>Projects</div><div><strong>${count}</strong>Graphics</div><div><strong>${library.assets.length + projects.reduce((n, p) => n + p.assets.length, 0)}</strong>Assets</div></div>
-    <h2>Recently opened</h2><div class="grid">${recent.slice(0, 4).map(projectCard).join('') || '<div class="empty">Create your first project.</div>'}</div>
-    <h2>Activity</h2>${acts.map(a => `<p style="padding:6px 0"><b>${esc(a.p)}</b> <span class="mute">${esc(a.text)} · ${ago(a.at)}</span></p>`).join('') || '<p class="mute">Nothing yet.</p>'}`;
-  },
-  projects: () => `<header><h1>Projects</h1><button class="p" data-act="new">+ New</button></header>${finder()}<h2></h2><div class="grid" id="list">${list()}</div>`,
-  templates: () => `<header><h1>Templates</h1></header><p class="mute">Your saved editor templates appear first.</p><h2></h2><div class="grid">${templates().map((t, i) => `<article class="card">${img(t.thumb, 'contain', 'tpl', i, t.name)}<b>${esc(t.name)}</b><small>${t.saved ? 'Saved' : 'Starter'}</small></article>`).join('')}</div>`,
-  assets: () => `<header><h1>Assets library</h1></header>${assetGrid(library)}<h2>Fonts</h2><div class="bar"><button data-act="font">Upload font</button>${read('pixstudio-fonts', []).map(f => `<span class="b">${esc(f.name)}</span>`).join('')}</div>`,
-  settings: () => `<header><h1>Settings</h1></header><div class="card"><b>Backup</b><small>Projects live only in this browser. Download a backup regularly.</small><div class="bar"><button class="p" data-act="backup">Download backup</button><button data-act="restore">Restore backup</button></div></div>`,
-  project(id, tab = 'graphics') {
-    const p = projects.find(x => x.id === id); if (!p) return '<div class="empty">That project no longer exists. <a href="#/projects" style="color:var(--g)">See projects</a></div>';
-    const body = {
-      graphics: () => `<div class="bar"><button class="p" data-act="graphic" data-id="${esc(id)}">+ New graphic</button><a class="b" href="#/templates" style="text-decoration:none">From template</a></div><h2></h2><div class="grid">${p.graphics.map(g => `<article class="card">${img(g.thumb, 'contain', 'edit', g.id, g.name)}<b>${esc(g.name)}</b><small>${ago(g.updated)}</small><div class="acts">${['renameG:Rename', 'dupG:Duplicate', 'delG:Delete'].map(a => { const [k, n] = a.split(':'); return `<button data-act="${k}" data-id="${esc(g.id)}">${n}</button>`; }).join('')}</div></article>`).join('') || '<div class="empty">No graphics yet.</div>'}</div>`,
-      assets: () => assetGrid(p),
-      styles: () => `<div class="grid">${(p.colors || []).map((c, i) => `<label class="card">Color ${i + 1}<input type="color" data-color="${i}" value="${esc(c)}"><small>${esc(c)}</small></label>`).join('')}</div>`,
-      backgrounds: () => `<label class="card">Default background for new graphics<input type="color" id="pbg" value="${esc(p.bg)}"></label>`,
-      settings: () => `<div class="card"><b>${esc(p.name)}</b><small>${esc(p.desc) || 'No description'}</small><small>${esc(p.concept)} ${p.team ? '· ' + esc(p.team) : ''}</small><div class="acts"><button data-act="rename" data-id="${esc(id)}">Edit details</button><button data-act="dup" data-id="${esc(id)}">Duplicate</button><button data-act="del" data-id="${esc(id)}">Delete project</button></div></div>`
-    };
-    return `<header><div><a href="#/projects" class="mute">‹ Projects</a><h1>${esc(p.name)}</h1></div></header><div class="tabs">${Object.keys(body).map(k => `<a class="b ${k === tab ? 'on' : ''}" href="#/project/${esc(id)}/${k}">${k[0].toUpperCase() + k.slice(1)}</a>`).join('')}</div>${(body[tab] || body.graphics)()}`;
-  }
-};
-const route = () => location.hash.slice(2).split('/');
-const current = () => projects.find(p => p.id === route()[1]);
-function render() {
-  const [name = 'home', id, tab] = route(), key = pages[name] ? name : 'home';
-  view.innerHTML = pages[key](id, tab);
-  const nav = { home: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', projects: 'M3 6h7l2 2h9v11H3z', templates: 'M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z', assets: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4', settings: 'M4 7h16M4 17h16M9 4v6M15 14v6' };
-  $('#nav').innerHTML = Object.entries(nav).map(([k, d]) => `<a href="#/${k}" class="${k === key || (key === 'project' && k === 'projects') ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${k[0].toUpperCase() + k.slice(1)}</a>`).join('');
-}
-const actions = {
-  new: () => createProject(), open: id => location.hash = '#/project/' + id,
-  rename: id => { const p = projects.find(x => x.id === id); ask('Edit project', projectFields(p), async d => save(await fill(p, d), 'Details updated')); },
-  dup: id => { const p = structuredClone(projects.find(x => x.id === id)); Object.assign(p, { id: uid(), name: p.name + ' copy', created: Date.now() }); save(p, 'Duplicated'); },
-  del: id => ask('Delete this project and all its graphics?', '', async () => { await PixStore.del(id); if (route()[0] === 'project') location.hash = '#/projects'; load(); }, 'Delete'),
-  graphic: () => ask('New graphic', `<label>Name<input name="n" required value="Untitled graphic"></label><label>Size<select name="s">${STARTERS.map((s, i) => `<option value="${i}">${s[0]} (${s[1]}×${s[2]})</option>`).join('')}</select></label>`, d => { const [, w, h] = STARTERS[d.get('s')]; newGraphic(current(), { name: d.get('n'), w, h }); }, 'Create'),
-  edit: id => openEditor(current(), { id }),
-  renameG: id => { const p = current(), g = p.graphics.find(x => x.id === id); ask('Rename graphic', `<label>Name<input name="n" required value="${esc(g.name)}"></label>`, d => { g.name = d.get('n'); save(p, 'Renamed a graphic'); }); },
-  dupG: id => { const p = current(), g = structuredClone(p.graphics.find(x => x.id === id)); Object.assign(g, { id: uid(), name: g.name + ' copy', updated: Date.now() }); p.graphics.unshift(g); save(p, `Duplicated ${g.name}`); },
-  delG: id => ask('Delete this graphic?', '', () => { const p = current(); p.graphics = p.graphics.filter(g => g.id !== id); save(p, 'Deleted a graphic'); }, 'Delete'),
-  tpl: i => useTemplate(templates()[i]),
-  addAsset: id => file('image/*', async f => { const o = projects.find(p => p.id === id) || library; try { o.assets.unshift({ name: f.name, src: await shrink(f) }); save(o, 'Uploaded an asset'); } catch { alert('That file could not be read.'); } }),
-  delAsset: (id, i) => { const o = projects.find(p => p.id === id) || library; o.assets.splice(i, 1); save(o); },
-  font: () => file('.ttf,.otf,.woff,.woff2', async f => { const name = f.name.replace(/\.\w+$/, '').replace(/[^\w ]/g, ' '); try { localStorage.setItem('pixstudio-fonts', JSON.stringify([...read('pixstudio-fonts', []).filter(x => x.name !== name), { name, data: await dataURL(f) }])); render(); } catch { alert('That font is too large to store.'); } }),
-  backup: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ pixstudio: 1, items: [library, ...projects] })], { type: 'application/json' })); a.download = 'pixstudio-backup.json'; a.click(); },
-  restore: () => file('.json', async f => { try { const d = JSON.parse(await f.text()); if (d.pixstudio !== 1 || !d.items.every(x => /^\w+$/.test(x.id) && Array.isArray(x.assets))) throw 0; ask('Restore backup? Projects with the same ID are replaced.', '', async () => { for (const x of d.items) await PixStore.put(x); load(); }, 'Restore'); } catch { alert('That is not a Pixstudio backup.'); } })
-};
-view.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t) actions[t.dataset.act]?.(t.dataset.id, +t.dataset.i); });
-view.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; $('#list').innerHTML = list(); } });
-view.addEventListener('change', e => { const t = e.target, p = current(); if (t.id === 'sort') { order = t.value; $('#list').innerHTML = list(); } if (p && t.dataset.color) { p.colors[t.dataset.color] = t.value; save(p, 'Changed a color'); } if (p && t.id === 'pbg') { p.bg = t.value; save(p, 'Changed the default background'); } });
-addEventListener('hashchange', render);
-addEventListener('pageshow', e => e.persisted && load());
-load().catch(() => view.innerHTML = '<div class="empty">This browser blocked storage, so projects cannot be saved.</div>');
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
-})();
-</script></body></html>
+    main {
+      padding: calc(16px + env(safe-area-inset-top)) 14px 96px;
+      max-width: 1120px;
+      margin: auto;
+    }
+    @media (min-width: 760px) {
+      nav {
+        inset: 14px auto 14px 14px;
+        width: 188px;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 4px;
+        padding: 12px 10px;
+        border-radius: 20px;
+      }
+      nav a {
+        grid-template-columns: 20px 1fr;
+        justify-items: start;
+        gap: 10px;
+        font-size: 12.5px;
+        padding: 10px 12px;
+      }
+      main {
+        margin-left: max(218px, calc((100% - 1120px) / 2 + 104px));
+        padding: 26px 28px 48px;
+      }
+    }
+
+    /* Header & Typography */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.025em; }
+    h2 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin: 22px 0 10px; }
+    small, .mute { color: var(--text-3); }
+
+    /* Buttons & Inputs */
+    button, .b {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-1);
+      font: 700 11.5px/1 Inter, system-ui, sans-serif;
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 130ms var(--ease-spring), background 150ms ease, border-color 150ms ease;
+    }
+    button:active, .b:active { transform: scale(0.94); }
+    button:hover, .b:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+    .p { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .p:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .danger-btn { color: #ff6b6b; }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font: 13px/1.35 Inter, system-ui, sans-serif;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-subtle);
+    }
+
+    /* Search & Filter Bar */
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .search-wrap { position: relative; flex: 1; min-width: 170px; display: flex; align-items: center; }
+    .search-wrap input { padding-right: 32px; }
+    .search-clear {
+      position: absolute; right: 6px; border: 0; background: transparent;
+      color: var(--text-3); padding: 4px 7px; border-radius: 999px; font-size: 11px;
+    }
+    .bar select { width: auto; min-width: 118px; }
+    .chips { display: flex; gap: 5px; flex-wrap: wrap; margin: 10px 0 14px; }
+    .chip { padding: 6px 11px; font-size: 11px; background: var(--surface-1); }
+    .chip.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+    }
+    .stat-card strong { display: block; font-size: 21px; font-weight: 800; color: var(--primary); letter-spacing: -0.02em; }
+    .stat-card span { font-size: 11px; color: var(--text-3); font-weight: 600; }
+
+    /* Cards & Grids */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 11px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 9px;
+      display: grid;
+      gap: 7px;
+      align-content: start;
+      min-width: 0;
+      transition: transform 160ms var(--ease-spring), background 150ms ease, border-color 150ms ease;
+    }
+    .card:hover { background: var(--surface-1); border-color: var(--border-strong); transform: translateY(-2px); }
+    .cover {
+      aspect-ratio: 4/3;
+      border-radius: var(--radius-md);
+      width: 100%;
+      object-fit: cover;
+      background: var(--surface-2);
+      display: block;
+      cursor: pointer;
+    }
+    .contain { object-fit: contain; padding: 6px; }
+    .card-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; flex: 1; }
+    .badge {
+      font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--surface-2); color: var(--text-2); flex-shrink: 0;
+    }
+    .acts { display: flex; gap: 4px; flex-wrap: wrap; }
+    .acts button { padding: 5px 9px; font-size: 10px; }
+
+    .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0 16px; padding-bottom: 2px; }
+    .tabs .on { background: var(--text-1); color: var(--bg); border-color: var(--text-1); }
+
+    .activity-list { display: grid; gap: 6px; }
+    .activity-item {
+      display: flex; justify-content: space-between; gap: 10px; align-items: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 9px 12px; font-size: 12px;
+    }
+
+    .empty {
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--text-3);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      grid-column: 1 / -1;
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+
+    /* Dialogs */
+    dialog {
+      margin: auto;
+      width: min(410px, calc(100% - 20px));
+      max-height: 90dvh;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(18px);
+      color: var(--text-1);
+      padding: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(3px); }
+    dialog label { display: grid; gap: 4px; margin-top: 10px; font-size: 11px; font-weight: 700; color: var(--text-2); }
+    input[type="color"] { height: 38px; padding: 3px; border-radius: 9px; }
+    .dots { display: flex; gap: 4px; align-items: center; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border-strong); }
+
+    /* Toast */
+    .toast-mount {
+      position: fixed;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1200;
+      display: grid;
+      gap: 6px;
+      pointer-events: none;
+    }
+    @media (min-width: 760px) { .toast-mount { bottom: 20px; } }
+    .toast {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface-1); color: var(--text-1);
+      border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 8px 14px; font-size: 11.5px; font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .toast-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+    .toast.error .toast-dot { background: var(--red); }
+  </style>
+</head>
+<body>
+  <nav id="nav" aria-label="Primary"></nav>
+  <main id="view" aria-live="polite"></main>
+  <div class="toast-mount" id="toasts"></div>
+  <dialog id="dlg"></dialog>
+
+  <script src="store.js"></script>
+  <script>
+    (() => {
+      const $ = s => document.querySelector(s), view = $('#view'), dlg = $('#dlg'), toasts = $('#toasts');
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+      const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+      const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const ago = t => { const m = (Date.now() - (t || Date.now())) / 6e4; return m < 1 ? 'just now' : m < 60 ? `${m | 0}m ago` : m < 1440 ? `${m / 60 | 0}h ago` : `${m / 1440 | 0}d ago`; };
+      const THEME_KEY = 'pixstudio-home-theme';
+
+      let projects = [], library = { id: '_library', assets: [] }, query = '', conceptFilter = 'All', order = 'recent';
+      const CONCEPTS = ['Brand', 'Social media', 'App or website', 'Event', 'Personal'];
+      const STARTERS = [
+        ['Blank square', 500, 500],
+        ['Story', 360, 640, 'Your story'],
+        ['Poster', 400, 500, 'Big idea'],
+        ['App screen', 390, 844, 'Welcome'],
+        ['Wide banner', 640, 360, 'Announcement']
+      ];
+
+      function applyTheme(t) {
+        document.documentElement.dataset.theme = t;
+        try { localStorage.setItem(THEME_KEY, t); } catch {}
+      }
+      applyTheme(read(THEME_KEY, 'dark'));
+
+      function toast(msg, type = 'info') {
+        while (toasts.children.length >= 3) toasts.firstChild.remove();
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.innerHTML = `<span class="toast-dot"></span><span>${esc(msg)}</span>`;
+        toasts.appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+
+      const save = async (p, note) => {
+        p.updated = Date.now();
+        if (note) p.activity = [{ text: note, at: p.updated }, ...(p.activity || [])].slice(0, 20);
+        try { await PixStore.put(p); } catch { return toast('Could not save. Device storage may be full.', 'error'); }
+        await load();
+        if (note) toast(note);
+      };
+      async function load() {
+        const all = await PixStore.all();
+        library = all.find(x => x.id === '_library') || library;
+        projects = all.filter(x => x.id !== '_library');
+        render();
+      }
+
+      const file = (accept, done) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && done(i.files[0]); i.click(); };
+      const dataURL = f => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
+      async function shrink(f, max = 1400) {
+        const src = await dataURL(f);
+        if (f.type.includes('svg')) return src;
+        const im = new Image(); im.src = src; await im.decode();
+        const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = im.width * k; c.height = im.height * k;
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        return c.toDataURL('image/webp', 0.86);
+      }
+
+      function ask(title, html, ok, label = 'Save', danger = false) {
+        dlg.innerHTML = `<form method="dialog"><h2 style="margin:0 0 6px;color:var(--text-1);text-transform:none;letter-spacing:0;font-size:16px">${esc(title)}</h2>${html}<div class="bar" style="justify-content:flex-end;margin-top:16px"><button type="button" data-x>Cancel</button><button class="${danger ? 'danger-btn' : 'p'}">${esc(label)}</button></div></form>`;
+        dlg.querySelector('[data-x]').onclick = () => dlg.close();
+        dlg.querySelector('form').onsubmit = e => { e.preventDefault(); const data = new FormData(e.target); dlg.close(); ok(data); };
+        dlg.showModal();
+      }
+
+      const projectFields = p => `
+        <label>Project name<input name="name" required maxlength="60" value="${esc(p.name)}"></label>
+        <label>Description (optional)<textarea name="desc" rows="2">${esc(p.desc)}</textarea></label>
+        <label>Concept<select name="concept">${CONCEPTS.map(c => `<option ${c === p.concept ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+        <label>Team (optional)<input name="team" value="${esc(p.team)}"></label>
+        <label>Theme colors (up to three)</label>
+        <div class="bar" style="flex-wrap:nowrap">${[0, 1, 2].map(i => `<input type="color" name="c${i}" aria-label="Color ${i + 1}" value="${esc(p.colors?.[i] || ['#1ed760', '#6d5ef8', '#ffffff'][i])}">`).join('')}</div>
+        <label>Project portrait<input type="file" name="portrait" accept="image/*"></label>`;
+
+      async function fill(p, d) {
+        Object.assign(p, {
+          name: d.get('name').trim() || 'Untitled',
+          desc: d.get('desc').trim(),
+          concept: d.get('concept'),
+          team: d.get('team').trim(),
+          colors: [0, 1, 2].map(i => d.get('c' + i))
+        });
+        const f = d.get('portrait');
+        if (f?.size) p.portrait = await shrink(f, 700).catch(() => p.portrait);
+        return p;
+      }
+
+      const createProject = then => ask('New project', projectFields({}), async d => {
+        const p = await fill({ id: uid(), graphics: [], assets: [], bg: '#ffffff', created: Date.now() }, d);
+        await save(p, 'Project created');
+        then ? then(p) : location.hash = '#/project/' + p.id;
+      }, 'Create');
+
+      const openEditor = (p, g) => location.href = `editor-v2.html?project=${p.id}&graphic=${g.id}`;
+      async function newGraphic(p, t) {
+        const data = t.data ? structuredClone(t.data) : {
+          objects: t.text ? [{ id: 'o1', type: 'text', text: t.text, x: 30, y: Math.round(t.h / 3), w: t.w - 60, h: 60, fontSize: 34, fontWeight: 800, fontFamily: 'Inter', color: p.colors?.[0] || '#111111', opacity: 1, rotation: 0, visible: true, locked: false }] : [],
+          drawStrokes: [], canvasBg: p.bg || '#ffffff', w: t.w, h: t.h, nextId: 2
+        };
+        const g = { id: uid(), name: t.name || 'Untitled graphic', data, thumb: t.thumb, updated: Date.now() };
+        p.graphics.unshift(g);
+        await save(p, `Added ${g.name}`);
+        openEditor(p, g);
+      }
+
+      const templates = () => [
+        ...read('pixstudio-templates', []).map(t => ({ name: t.name, data: t.data, thumb: t.thumb, saved: t.id })),
+        ...STARTERS.map(([name, w, h, text]) => ({ name, w, h, text }))
+      ];
+      function useTemplate(t) {
+        if (!projects.length) return createProject(p => newGraphic(p, t));
+        ask('Add to which project?', `<label>Project<select name="p">${projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>`,
+          d => newGraphic(projects.find(p => p.id === d.get('p')), t), 'Open in editor');
+      }
+
+      const img = (src, cls, act, id, alt) => src
+        ? `<img class="cover ${cls}" src="${esc(src)}" alt="${esc(alt)}" data-act="${act}" data-id="${esc(id)}">`
+        : `<div class="cover" data-act="${act}" data-id="${esc(id)}" style="display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--text-2)">${esc(alt).slice(0, 1)}</div>`;
+
+      const projectCard = p => `
+        <article class="card">
+          ${img(p.portrait || p.graphics[0]?.thumb, '', 'open', p.id, p.name)}
+          <div class="card-title-row"><b>${esc(p.name)}</b>${p.concept ? `<span class="badge">${esc(p.concept)}</span>` : ''}</div>
+          <small>${p.graphics.length} graphics · ${ago(p.updated)}</small>
+          <div class="dots">${(p.colors || []).map(c => `<i class="dot" style="background:${esc(c)}"></i>`).join('')}</div>
+          <div class="acts">
+            <button data-act="open" data-id="${esc(p.id)}">Open</button>
+            <button data-act="rename" data-id="${esc(p.id)}">Rename</button>
+            <button data-act="dup" data-id="${esc(p.id)}">Duplicate</button>
+            <button class="danger-btn" data-act="del" data-id="${esc(p.id)}">Delete</button>
+          </div>
+        </article>`;
+
+      const sorted = () => projects
+        .filter(p => (conceptFilter === 'All' || p.concept === conceptFilter) && `${p.name} ${p.desc || ''} ${p.team || ''} ${p.concept || ''}`.toLowerCase().includes(query.toLowerCase()))
+        .sort((a, b) => order === 'name' ? a.name.localeCompare(b.name) : order === 'created' ? (b.created || 0) - (a.created || 0) : (b.updated || 0) - (a.updated || 0));
+
+      const list = () => sorted().map(projectCard).join('') || `<div class="empty">${query || conceptFilter !== 'All' ? 'No projects match your filters.' : 'No projects yet. Create one to start designing.'}<button class="p" data-act="new">+ New project</button></div>`;
+
+      const finder = () => `
+        <div class="bar">
+          <div class="search-wrap">
+            <input type="search" id="q" placeholder="Search projects, teams, concepts" value="${esc(query)}">
+            ${query ? '<button type="button" class="search-clear" id="qClear" title="Clear search">✕</button>' : ''}
+          </div>
+          <select id="sort" aria-label="Sort">${[['recent', 'Recent'], ['name', 'Name'], ['created', 'Newest']].map(([v, n]) => `<option value="${v}" ${v === order ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        </div>
+        <div class="chips">${['All', ...CONCEPTS].map(c => `<button type="button" class="chip ${c === conceptFilter ? 'on' : ''}" data-concept="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+
+      const assetGrid = owner => `
+        <div class="bar"><button class="p" data-act="addAsset" data-id="${esc(owner.id)}">Upload image or SVG</button></div>
+        <h2>Images and SVGs</h2>
+        <div class="grid">${owner.assets.map((a, i) => `
+          <article class="card">
+            ${img(a.src, 'contain', '', '', a.name)}
+            <b>${esc(a.name)}</b>
+            <div class="acts"><button class="danger-btn" data-act="delAsset" data-id="${esc(owner.id)}" data-i="${i}">Delete</button></div>
+          </article>`).join('') || '<div class="empty">Nothing uploaded yet.</div>'}</div>`;
+
+      const pages = {
+        home() {
+          const count = projects.reduce((n, p) => n + p.graphics.length, 0);
+          const recent = [...projects].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+          const acts = projects.flatMap(p => (p.activity || []).map(a => ({ ...a, p: p.name }))).sort((a, b) => b.at - a.at).slice(0, 6);
+          const isLight = document.documentElement.dataset.theme === 'light';
+          return `
+            <header>
+              <div><small>Welcome back</small><h1>Your studio</h1></div>
+              <div class="bar">
+                <button type="button" data-act="theme">${isLight ? 'Dark mode' : 'Light mode'}</button>
+                <button class="p" data-act="new">+ New project</button>
+              </div>
+            </header>
+            <div class="stats">
+              <div class="stat-card"><strong>${projects.length}</strong><span>Projects</span></div>
+              <div class="stat-card"><strong>${count}</strong><span>Graphics</span></div>
+              <div class="stat-card"><strong>${library.assets.length + projects.reduce((n, p) => n + p.assets.length, 0)}</strong><span>Assets</span></div>
+            </div>
+            <h2>Recently opened</h2>
+            <div class="grid">${recent.slice(0, 4).map(projectCard).join('') || '<div class="empty">Create your first project.<button class="p" data-act="new">+ New project</button></div>'}</div>
+            <h2>Activity</h2>
+            <div class="activity-list">${acts.map(a => `<div class="activity-item"><span><b>${esc(a.p)}</b> <span class="mute">${esc(a.text)}</span></span><small>${ago(a.at)}</small></div>`).join('') || '<div class="empty">No recent activity yet.</div>'}</div>`;
+        },
+        projects: () => `<header><h1>Projects</h1><button class="p" data-act="new">+ New</button></header>${finder()}<div class="grid" id="list">${list()}</div>`,
+        templates: () => `<header><h1>Templates</h1></header><p class="mute">Your saved editor templates appear first.</p><h2></h2><div class="grid">${templates().map((t, i) => `
+          <article class="card">
+            ${img(t.thumb, 'contain', 'tpl', i, t.name)}
+            <div class="card-title-row"><b>${esc(t.name)}</b><span class="badge">${t.saved ? 'Saved' : 'Starter'}</span></div>
+            <div class="acts"><button class="p" data-act="tpl" data-id="${i}">Use template</button></div>
+          </article>`).join('')}</div>`,
+        assets: () => `<header><h1>Assets library</h1></header>${assetGrid(library)}<h2>Fonts</h2><div class="bar"><button data-act="font">Upload font</button>${read('pixstudio-fonts', []).map(f => `<span class="b">${esc(f.name)}</span>`).join('')}</div>`,
+        settings: () => `
+          <header><h1>Settings</h1></header>
+          <div class="card" style="gap:12px">
+            <b>Appearance</b>
+            <small>Switch between dark and light studio surfaces.</small>
+            <div class="bar"><button data-act="theme">${document.documentElement.dataset.theme === 'light' ? 'Switch to dark' : 'Switch to light'}</button></div>
+          </div>
+          <div class="card" style="gap:12px;margin-top:10px">
+            <b>Backup</b>
+            <small>Projects live in this browser. Download a backup regularly.</small>
+            <div class="bar"><button class="p" data-act="backup">Download backup</button><button data-act="restore">Restore backup</button></div>
+          </div>`,
+        project(id, tab = 'graphics') {
+          const p = projects.find(x => x.id === id);
+          if (!p) return '<div class="empty">That project no longer exists. <a href="#/projects" style="color:var(--primary)">See projects</a></div>';
+          const body = {
+            graphics: () => `
+              <div class="bar"><button class="p" data-act="graphic" data-id="${esc(id)}">+ New graphic</button><a class="b" href="#/templates">From template</a></div>
+              <h2></h2>
+              <div class="grid">${p.graphics.map(g => `
+                <article class="card">
+                  ${img(g.thumb, 'contain', 'edit', g.id, g.name)}
+                  <b>${esc(g.name)}</b>
+                  <small>${ago(g.updated)}</small>
+                  <div class="acts">
+                    <button class="p" data-act="edit" data-id="${esc(g.id)}">Edit</button>
+                    <button data-act="renameG" data-id="${esc(g.id)}">Rename</button>
+                    <button data-act="dupG" data-id="${esc(g.id)}">Duplicate</button>
+                    <button class="danger-btn" data-act="delG" data-id="${esc(g.id)}">Delete</button>
+                  </div>
+                </article>`).join('') || '<div class="empty">No graphics yet.</div>'}</div>`,
+            assets: () => assetGrid(p),
+            styles: () => `<div class="grid">${(p.colors || []).map((c, i) => `<label class="card">Color ${i + 1}<input type="color" data-color="${i}" value="${esc(c)}"><small>${esc(c)}</small></label>`).join('')}</div>`,
+            backgrounds: () => `<label class="card">Default background for new graphics<input type="color" id="pbg" value="${esc(p.bg || '#ffffff')}"></label>`,
+            settings: () => `<div class="card"><b>${esc(p.name)}</b><small>${esc(p.desc) || 'No description'}</small><small>${esc(p.concept || '')} ${p.team ? '· ' + esc(p.team) : ''}</small><div class="acts"><button data-act="rename" data-id="${esc(id)}">Edit details</button><button data-act="dup" data-id="${esc(id)}">Duplicate</button><button class="danger-btn" data-act="del" data-id="${esc(id)}">Delete project</button></div></div>`
+          };
+          return `
+            <header><div><a href="#/projects" class="mute">‹ Projects</a><h1>${esc(p.name)}</h1></div></header>
+            <div class="tabs">${Object.keys(body).map(k => `<a class="b ${k === tab ? 'on' : ''}" href="#/project/${esc(id)}/${k}">${k[0].toUpperCase() + k.slice(1)}</a>`).join('')}</div>
+            ${(body[tab] || body.graphics)()}`;
+        }
+      };
+
+      const route = () => location.hash.slice(2).split('/');
+      const current = () => projects.find(p => p.id === route()[1]);
+
+      function render() {
+        const [name = 'home', id, tab] = route(), key = pages[name] ? name : 'home';
+        view.innerHTML = pages[key](id, tab);
+        const nav = {
+          home: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z',
+          projects: 'M3 6h7l2 2h9v11H3z',
+          templates: 'M4 4h16v6H4zM4 14h7v6H4zM15 14h5v6h-5z',
+          assets: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',
+          settings: 'M4 7h16M4 17h16M9 4v6M15 14v6'
+        };
+        $('#nav').innerHTML = Object.entries(nav).map(([k, d]) =>
+          `<a href="#/${k}" class="${k === key || (key === 'project' && k === 'projects') ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${k[0].toUpperCase() + k.slice(1)}</span></a>`
+        ).join('');
+      }
+
+      const actions = {
+        theme: () => { applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'); render(); },
+        new: () => createProject(),
+        open: id => location.hash = '#/project/' + id,
+        rename: id => { const p = projects.find(x => x.id === id); ask('Edit project', projectFields(p), async d => save(await fill(p, d), 'Details updated')); },
+        dup: id => { const p = structuredClone(projects.find(x => x.id === id)); Object.assign(p, { id: uid(), name: p.name + ' copy', created: Date.now() }); save(p, 'Duplicated'); },
+        del: id => ask('Delete this project and all its graphics?', '', async () => { await PixStore.del(id); if (route()[0] === 'project') location.hash = '#/projects'; load(); toast('Project deleted'); }, 'Delete', true),
+        graphic: () => ask('New graphic', `<label>Name<input name="n" required value="Untitled graphic"></label><label>Size<select name="s">${STARTERS.map((s, i) => `<option value="${i}">${s[0]} (${s[1]}×${s[2]})</option>`).join('')}</select></label>`, d => { const [, w, h] = STARTERS[d.get('s')]; newGraphic(current(), { name: d.get('n'), w, h }); }, 'Create'),
+        edit: id => openEditor(current(), { id }),
+        renameG: id => { const p = current(), g = p.graphics.find(x => x.id === id); ask('Rename graphic', `<label>Name<input name="n" required value="${esc(g.name)}"></label>`, d => { g.name = d.get('n'); save(p, 'Renamed a graphic'); }); },
+        dupG: id => { const p = current(), g = structuredClone(p.graphics.find(x => x.id === id)); Object.assign(g, { id: uid(), name: g.name + ' copy', updated: Date.now() }); p.graphics.unshift(g); save(p, `Duplicated ${g.name}`); },
+        delG: id => ask('Delete this graphic?', '', () => { const p = current(); p.graphics = p.graphics.filter(g => g.id !== id); save(p, 'Deleted a graphic'); }, 'Delete', true),
+        tpl: i => useTemplate(templates()[i]),
+        addAsset: id => file('image/*', async f => { const o = projects.find(p => p.id === id) || library; try { o.assets.unshift({ name: f.name, src: await shrink(f) }); save(o, 'Uploaded an asset'); } catch { toast('That file could not be read.', 'error'); } }),
+        delAsset: (id, i) => { const o = projects.find(p => p.id === id) || library; o.assets.splice(i, 1); save(o, 'Deleted asset'); },
+        font: () => file('.ttf,.otf,.woff,.woff2', async f => { const name = f.name.replace(/\.\w+$/, '').replace(/[^\w ]/g, ' '); try { localStorage.setItem('pixstudio-fonts', JSON.stringify([...read('pixstudio-fonts', []).filter(x => x.name !== name), { name, data: await dataURL(f) }])); render(); toast('Font added'); } catch { toast('That font is too large to store.', 'error'); } }),
+        backup: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ pixstudio: 1, items: [library, ...projects] })], { type: 'application/json' })); a.download = 'pixstudio-backup.json'; a.click(); toast('Backup downloaded'); },
+        restore: () => file('.json', async f => { try { const d = JSON.parse(await f.text()); if (d.pixstudio !== 1 || !d.items.every(x => /^\w+$/.test(x.id) && Array.isArray(x.assets))) throw 0; ask('Restore backup? Projects with the same ID are replaced.', '', async () => { for (const x of d.items) await PixStore.put(x); load(); toast('Backup restored'); }, 'Restore'); } catch { toast('That is not a Pixstudio backup.', 'error'); } })
+      };
+
+      view.addEventListener('click', e => {
+        const chip = e.target.closest('[data-concept]');
+        if (chip) { conceptFilter = chip.dataset.concept; return render(); }
+        if (e.target.id === 'qClear') { query = ''; return render(); }
+        const t = e.target.closest('[data-act]');
+        if (t) actions[t.dataset.act]?.(t.dataset.id, +t.dataset.i);
+      });
+      view.addEventListener('input', e => {
+        if (e.target.id === 'q') {
+          query = e.target.value;
+          const listEl = $('#list');
+          if (listEl) listEl.innerHTML = list();
+        }
+      });
+      view.addEventListener('change', e => {
+        const t = e.target, p = current();
+        if (t.id === 'sort') { order = t.value; const listEl = $('#list'); if (listEl) listEl.innerHTML = list(); }
+        if (p && t.dataset.color) { p.colors[t.dataset.color] = t.value; save(p, 'Changed a color'); }
+        if (p && t.id === 'pbg') { p.bg = t.value; save(p, 'Changed the default background'); }
+      });
+      addEventListener('hashchange', render);
+      addEventListener('pageshow', e => e.persisted && load());
+      load().catch(() => view.innerHTML = '<div class="empty">This browser blocked storage, so projects cannot be saved.</div>');
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    })();
+  </script>
+</body>
+</html>
