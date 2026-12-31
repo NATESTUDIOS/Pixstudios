@@ -1061,7 +1061,67 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
 :is(.ext-header h3,.sheet .ext-header h3,.dlg header,.modal h3,#docTitle){font-size:12px!important}
 .dlg header button{font-size:10px!important}.line{min-height:36px}.btn{min-height:28px!important}
 }
-</style></head>
+</style>
+<style id="v10-polish">
+  /* Compact list sizing for SVG & Image libraries */
+  .lib { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)) !important; gap: 5px !important; }
+  .lib button { border-radius: 7px !important; padding: 5px !important; aspect-ratio: 1; position: relative; transition: transform .14s var(--ease-spring), background .15s ease; }
+  .lib button:hover { background: var(--surface-hover) !important; transform: translateY(-1px); }
+
+  /* Compact layer rows + drag-and-drop reorder */
+  .layer-row { padding: 4px 6px !important; gap: 4px !important; position: relative; }
+  .layer-drag-handle { cursor: grab; color: var(--text-4); font-size: 10px; padding: 0 2px; touch-action: none; display: inline-flex; align-items: center; }
+  .layer-drag-handle:active { cursor: grabbing; }
+  .layer-row.dragging { opacity: .45; transform: scale(.98); border-color: var(--primary); }
+  .layer-row.drag-over-top { box-shadow: inset 0 2px 0 var(--primary); }
+  .layer-row.drag-over-bot { box-shadow: inset 0 -2px 0 var(--primary); }
+  .layer-thumb { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; border: 1px solid var(--border-strong); }
+
+  /* Strategic quick-position bar inside Edit panel */
+  .pos-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .pos-cell { height: 26px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); font-size: 9.5px; font-weight: 700; cursor: pointer; transition: background .14s ease, color .14s ease, border-color .14s ease; }
+  .pos-cell:hover { border-color: var(--primary); color: var(--text-1); background: var(--surface-hover); }
+
+  /* Search UX bar inside dialogs */
+  .lib-search-wrap { position: relative; display: flex; align-items: center; gap: 6px; }
+  .lib-search-clear { position: absolute; right: 76px; background: transparent; border: 0; color: var(--text-3); cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 999px; }
+  .lib-search-clear:hover { color: var(--text-1); background: var(--surface-hover); }
+
+  /* Reduced dialog sizes & production-grade styling */
+  .dlg > div { width: min(420px, 100%) !important; border-radius: 14px !important; }
+  .dlg header { padding: 10px 14px !important; font-size: 14px !important; border-bottom: 1px solid var(--divider); }
+  .dlg main { padding: 10px 14px 14px !important; gap: 10px !important; }
+  .modal-panel { width: min(340px, calc(100vw - 24px)) !important; }
+
+  /* Production-grade toast notifications */
+  .toast-mount { gap: 7px !important; }
+  .toast {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px !important; border-radius: 11px !important;
+    font-size: 11px !important; letter-spacing: .01em;
+    border: 1px solid var(--border-strong) !important;
+  }
+  .toast-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .toast.success .toast-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .toast.error .toast-dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .toast.info .toast-dot { background: var(--primary); box-shadow: 0 0 8px var(--primary); }
+
+  /* Long-press 3s inspect progress ring */
+  .lp-ring {
+    position: fixed; z-index: 1400; pointer-events: none;
+    width: 34px; height: 34px; transform: translate(-50%, -50%);
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,.45));
+  }
+  .lp-ring circle { fill: none; stroke-width: 3; stroke-linecap: round; }
+  .lp-ring .bg { stroke: rgba(255,255,255,.22); }
+  .lp-ring .fg { stroke: var(--primary); transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 60ms linear; }
+  .inspect-kv { display: grid; grid-template-columns: 92px 1fr; gap: 5px 10px; font-size: 11px; }
+  .inspect-k { color: var(--text-3); font-weight: 700; }
+  .inspect-v { color: var(--text-1); font-family: var(--font-mono); word-break: break-all; }
+  .inspect-preview { width: 100%; max-height: 120px; object-fit: contain; background: var(--surface-2); border-radius: 8px; padding: 6px; margin-bottom: 8px; }
+</style>
+
+</head>
 <body>
   <div class="shell">
     <!-- ICON SIDEBAR -->
@@ -1199,10 +1259,16 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
         { id: 'obj3', type: 'text', x: 90, y: 196, w: 220, h: 38, text: '50% Off Everything', fontFamily: 'Inter', fontSize: 19, fontWeight: 600, color: '#ffffff', opacity: 1, rotation: 0, visible: true, locked: false },
       ];
 
-      const TEMPLATES = [
-        { name: 'Summer Sale', meta: 'Promo · 400×500', bg: '#ffffff', colors: ['#6d5ef8', '#111111', '#ffffff'], objects: () => structuredClone(DEFAULT_OBJECTS) },
-        {
-          name: 'Dark Launch', meta: 'Hero · 400×500', bg: '#0d0e14', colors: ['#10b981', '#f2f3f7', '#6d5ef8'],
+      // Internal link-backed template registry (URLs/refs kept internal; never surfaced in UI)
+      const TEMPLATE_REFS = Object.freeze({
+        summer: 'tpl://pixstudio.local/presets/summer-sale.json',
+        launch: 'tpl://pixstudio.local/presets/dark-launch.json',
+        editorial: 'tpl://pixstudio.local/presets/warm-editorial.json',
+      });
+      const TEMPLATE_PAYLOADS = {
+        [TEMPLATE_REFS.summer]: { bg: '#ffffff', objects: () => structuredClone(DEFAULT_OBJECTS) },
+        [TEMPLATE_REFS.launch]: {
+          bg: '#0d0e14',
           objects: () => [
             { id: 'obj1', type: 'rect', x: 36, y: 110, w: 328, h: 280, color: '#181822', radius: 20, opacity: 1, rotation: 0, visible: true, locked: false },
             { id: 'obj2', type: 'text', x: 64, y: 155, w: 270, h: 46, text: 'Pixstudio 2.0', fontFamily: 'Inter', fontSize: 32, fontWeight: 800, color: '#f2f3f7', opacity: 1, rotation: 0, visible: true, locked: false },
@@ -1211,8 +1277,8 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
             { id: 'obj5', type: 'text', x: 92, y: 306, w: 120, h: 26, text: 'Get Started', fontFamily: 'Inter', fontSize: 15, fontWeight: 700, color: '#ffffff', opacity: 1, rotation: 0, visible: true, locked: false },
           ],
         },
-        {
-          name: 'Warm Editorial', meta: 'Poster · 400×500', bg: '#fef3c7', colors: ['#f59e0b', '#111111', '#ef4444'],
+        [TEMPLATE_REFS.editorial]: {
+          bg: '#fef3c7',
           objects: () => [
             { id: 'obj1', type: 'circle', x: 250, y: 40, w: 120, h: 120, color: '#f59e0b', opacity: 0.9, rotation: 0, visible: true, locked: false },
             { id: 'obj2', type: 'text', x: 36, y: 190, w: 320, h: 70, text: 'ISSUE 04', fontFamily: 'Georgia', fontSize: 48, fontWeight: 800, color: '#111111', opacity: 1, rotation: 0, visible: true, locked: false },
@@ -1220,7 +1286,19 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
             { id: 'obj4', type: 'text', x: 36, y: 310, w: 300, h: 40, text: 'Notes on modern interfaces', fontFamily: 'Georgia', fontSize: 18, fontWeight: 400, color: '#333333', opacity: 1, rotation: 0, visible: true, locked: false },
           ],
         },
+      };
+      const TEMPLATES = [
+        { name: 'Summer Sale', meta: 'Promo · 400×500', colors: ['#6d5ef8', '#111111', '#ffffff'], ref: TEMPLATE_REFS.summer },
+        { name: 'Dark Launch', meta: 'Hero · 400×500', colors: ['#10b981', '#f2f3f7', '#6d5ef8'], ref: TEMPLATE_REFS.launch },
+        { name: 'Warm Editorial', meta: 'Poster · 400×500', colors: ['#f59e0b', '#111111', '#ef4444'], ref: TEMPLATE_REFS.editorial },
       ];
+      async function resolveTemplateRef(ref) {
+        if (ref && /^https?:\/\//i.test(ref)) {
+          try { const res = await fetch(ref); if (res.ok) return await res.json(); } catch {}
+        }
+        const entry = TEMPLATE_PAYLOADS[ref];
+        return entry ? { bg: entry.bg, objects: entry.objects() } : { bg: '#ffffff', objects: [] };
+      }
 
       const state = {
         docTitle: 'Summer Campaign',
@@ -1913,6 +1991,7 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
         g = group(body, 'Editing');
         toggle(g, 'Snap to guides', state.snapEnabled, apply(v => state.snapEnabled = v));
         toggle(g, 'Canvas grid', gridOn, apply(v => { gridOn = v; drawGrid(); }));
+        toggle(g, 'Long-press info (3s)', !!prefs().longPressInfo, pref('longPressInfo'));
         const reset = mk(group(body, 'Design'), 'div', 'line'), rb = mk(reset, 'button', 'btn big', 'Reset design'); rb.style.color = '#ff6b6b';
         rb.onclick = () => { if (!rb.dataset.sure) { rb.dataset.sure = 1; rb.textContent = 'Tap again to clear this page'; return; } pushHistory(); state.objects = []; state.drawStrokes = []; state.bg = null; state.canvasBg = '#ffffff'; state.selectedId = null; renderCanvas(); renderDrawLayer(); persist(); closeDialog(); };
         body.scrollTop = scroll || 0;
@@ -1937,6 +2016,25 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
         const row = mk(g, 'div', 'line');
         mk(row, 'button', 'btn', 'Save design file').onclick = saveJSON;
         mk(row, 'button', 'btn', 'Open a design').onclick = () => { closeDialog(); openDesign(); };
+        mk(row, 'button', 'btn', 'Screenshot').onclick = async () => {
+          const cv = renderImage(2);
+          cv.toBlob(async blob => {
+            if (!blob) return;
+            try {
+              if (navigator.clipboard && window.ClipboardItem) {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                toast('Screenshot copied to clipboard', 'success');
+                return;
+              }
+            } catch {}
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = (state.docTitle || 'pixstudio') + '-screenshot.png';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            toast('Screenshot downloaded', 'success');
+          }, 'image/png');
+        };
       }
 
       /* ── LIBRARY: icons (Iconify) and photos (Openverse) ── */
@@ -1957,8 +2055,13 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
       }
       function openLibrary(kind) {
         const icons = kind === 'icons', body = dialog(icons ? 'SVG library' : 'Image library');
-        const form = mk(body, 'form'); form.style.cssText = 'display:flex;gap:8px';
-        const q = mk(form, 'input'); q.placeholder = icons ? 'Search icons online' : 'Search free images online'; mk(form, 'button', 'btn btn-primary', 'Search');
+        const form = mk(body, 'form'); form.className = 'lib-search-wrap';
+        const q = mk(form, 'input'); q.placeholder = icons ? 'Search icons online' : 'Search free images online'; q.setAttribute('aria-label', 'Search catalog');
+        const clr = mk(form, 'button', 'lib-search-clear', '✕'); clr.type = 'button'; clr.title = 'Clear search'; clr.style.display = 'none';
+        clr.onclick = () => { q.value = ''; clr.style.display = 'none'; q.focus(); if (icons) { grid.textContent = ''; Object.entries(BUILTIN).forEach(([name, path]) => { const src = 'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256" fill="${libColor}">${path}</svg>`); tile(src, name, () => placeImage(src, { fit: 'contain' })); }); } };
+        let deb = null;
+        q.oninput = () => { clr.style.display = q.value ? '' : 'none'; clearTimeout(deb); if (q.value.trim().length >= 2) deb = setTimeout(() => form.requestSubmit(), 380); };
+        mk(form, 'button', 'btn btn-primary', 'Search');
         if (icons) seg(mk(body, 'div', 'group'), 'Color', [['Black','#111111'],['White','#ffffff'],['Green','#1ed760'],['Violet','#6d5ef8'],['Red','#e11d48']], libColor, v => { libColor = v; openLibrary(kind); });
         const note = mk(body, 'small'), grid = mk(body, 'div', 'lib');
         const tile = (preview, name, onClick) => { const b = mk(grid, 'button'), im = mk(b, 'img'); im.src = preview; im.alt = name; im.loading = 'lazy'; b.title = name; b.onclick = () => Promise.resolve(onClick(im)).catch(() => toast('Could not load that item')); };
@@ -2097,11 +2200,14 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
       function uid() { return 'obj' + (state.nextId++); }
       function getSelected() { return state.objects.find(o => o.id === state.selectedId) || null; }
       function toast(msg, type = 'info') {
+        while (toastMount.children.length >= 3) toastMount.firstChild.remove();
         const el = document.createElement('div');
-        el.className = `toast ${type}`; el.textContent = msg;
+        el.className = `toast ${type}`;
+        el.setAttribute('role', 'status');
+        el.innerHTML = `<span class="toast-dot"></span><span>${String(msg).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)}</span>`;
         toastMount.appendChild(el);
         requestAnimationFrame(() => el.classList.add('show'));
-        setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 220); }, 2000);
+        setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 220); }, 2200);
       }
       function updateZoomDisplay() {
         const pct = Math.round(state.zoom * 100) + '%';
@@ -2272,11 +2378,16 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
             </div>`;
         } else if (tool === 'layers') {
           const rev = [...state.objects].reverse();
-          extBody.innerHTML = `<div class="ext-section"><span class="ext-section-label">Layers</span>` +
+          extBody.innerHTML = `<div class="ext-section"><span class="ext-section-label">Layers (drag to reorder)</span>` +
             rev.map((o, ri) => {
               const realIdx = state.objects.length - 1 - ri;
-              return `<div class="layer-row ${o.id === state.selectedId ? 'selected' : ''}" data-layer-id="${o.id}">
-                <span class="layer-name">${String(o.text || o.label || o.kind || o.type).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)}</span>
+              const label = o.name || o.text || o.label || o.kind || o.type;
+              const thumb = o.type === 'image' && o.src ? `<img class="layer-thumb" src="${o.src}" alt="">` : `<span class="layer-thumb" style="background:${o.color || 'var(--surface-2)'}"></span>`;
+              return `<div class="layer-row ${o.id === state.selectedId ? 'selected' : ''}" draggable="true" data-layer-id="${o.id}" data-real-idx="${realIdx}">
+                <span class="layer-drag-handle" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
+                ${thumb}
+                <span class="layer-name">${String(label).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)}</span>
+                <button class="layer-mini-btn" data-layer-rename="${o.id}" title="Rename layer" aria-label="Rename layer">✎</button>
                 <button class="layer-mini-btn" data-move-up="${realIdx}" title="Move up">▲</button>
                 <button class="layer-mini-btn" data-move-dn="${realIdx}" title="Move down">▼</button>
                 <button class="layer-mini-btn ${o.visible !== false ? 'active' : ''}" data-layer-vis="${o.id}">${o.visible !== false ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 .01 0"/></svg>' : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l18 18M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg>'}</button>
@@ -2351,9 +2462,74 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
           e.stopPropagation(); const o = state.objects.find(x => x.id === b.dataset.layerLock);
           if (o) { pushHistory(); o.locked = !o.locked; renderCanvas(); updateExtForTool('layers'); persist(); }
         }));
-        extBody.querySelectorAll('[data-template-idx]').forEach(c => c.addEventListener('click', () => {
+        extBody.querySelectorAll('[data-layer-rename]').forEach(b => b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const o = state.objects.find(x => x.id === b.dataset.layerRename);
+          if (!o) return;
+          openModal({
+            title: 'Rename layer',
+            bodyHTML: `<input type="text" id="layerRenameInput" class="txt" placeholder="Layer name">`,
+            footHTML: `<button class="btn" id="lrCancel">Cancel</button><button class="btn btn-primary" id="lrSave">Save</button>`,
+            onMount: () => {
+              const inp = document.getElementById('layerRenameInput');
+              inp.value = o.name || o.text || o.label || o.kind || o.type;
+              inp.focus(); inp.select();
+              const commit = () => {
+                const val = inp.value.trim();
+                if (!val) return;
+                pushHistory(); o.name = val;
+                closeModal(); renderCanvas(); updateExtForTool('layers'); persist();
+                toast('Layer renamed', 'success');
+              };
+              document.getElementById('lrCancel').onclick = closeModal;
+              document.getElementById('lrSave').onclick = commit;
+              inp.addEventListener('keydown', ke => { if (ke.key === 'Enter') { ke.preventDefault(); commit(); } });
+            }
+          });
+        }));
+        let draggedLayerId = null;
+        extBody.querySelectorAll('.layer-row[draggable]').forEach(row => {
+          row.addEventListener('dragstart', e => {
+            draggedLayerId = row.dataset.layerId;
+            row.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          row.addEventListener('dragend', () => {
+            draggedLayerId = null;
+            extBody.querySelectorAll('.layer-row').forEach(r => r.classList.remove('dragging', 'drag-over-top', 'drag-over-bot'));
+          });
+          row.addEventListener('dragover', e => {
+            e.preventDefault();
+            if (!draggedLayerId || draggedLayerId === row.dataset.layerId) return;
+            const rect = row.getBoundingClientRect();
+            const before = (e.clientY - rect.top) < rect.height / 2;
+            row.classList.toggle('drag-over-top', before);
+            row.classList.toggle('drag-over-bot', !before);
+          });
+          row.addEventListener('dragleave', () => row.classList.remove('drag-over-top', 'drag-over-bot'));
+          row.addEventListener('drop', e => {
+            e.preventDefault();
+            const targetId = row.dataset.layerId;
+            const before = row.classList.contains('drag-over-top');
+            row.classList.remove('drag-over-top', 'drag-over-bot');
+            if (!draggedLayerId || draggedLayerId === targetId) return;
+            const fromIdx = state.objects.findIndex(x => x.id === draggedLayerId);
+            const targetIdx = state.objects.findIndex(x => x.id === targetId);
+            if (fromIdx < 0 || targetIdx < 0) return;
+            pushHistory();
+            const [moved] = state.objects.splice(fromIdx, 1);
+            let insertAt = state.objects.findIndex(x => x.id === targetId);
+            // Layers list is reversed (top layer first)
+            if (!before) insertAt = Math.max(0, insertAt);
+            else insertAt = Math.min(state.objects.length, insertAt + 1);
+            state.objects.splice(insertAt, 0, moved);
+            renderCanvas(); updateExtForTool('layers'); persist();
+          });
+        });
+        extBody.querySelectorAll('[data-template-idx]').forEach(c => c.addEventListener('click', async () => {
           const tpl = TEMPLATES[+c.dataset.templateIdx]; if (!tpl) return;
-          pushHistory(); setSize(400, 500); state.bg = null; state.canvasBg = tpl.bg; state.objects = tpl.objects(); state.nextId = state.objects.length + 1; state.selectedId = null;
+          const payload = await resolveTemplateRef(tpl.ref);
+          pushHistory(); setSize(400, 500); state.bg = null; state.canvasBg = payload.bg; state.objects = payload.objects; state.nextId = state.objects.length + 1; state.selectedId = null;
           renderCanvas(); persist(); toast(`Applied ${tpl.name}`, 'success');
         }));
 
@@ -2735,6 +2911,48 @@ html input:not([type=range]):not([type=file]),html select{min-height:32px;paddin
         const obj = getSelected(); if (!obj || obj.locked) return;
         e.preventDefault(); e.stopPropagation();
         interaction = { others, mode: h ? 'resize' : 'drag', handle: h?.dataset.handle || null, id, startX: e.clientX, startY: e.clientY, origX: obj.x, origY: obj.y, origW: obj.w, origH: obj.h, scale: state.zoom, moved: false };
+        if (prefs().longPressInfo && !h) {
+          const startT = performance.now(), dur = 3000;
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'lp-ring'); svg.setAttribute('viewBox', '0 0 36 36');
+          const circ = 2 * Math.PI * 14;
+          svg.innerHTML = `<circle class="bg" cx="18" cy="18" r="14"/><circle class="fg" cx="18" cy="18" r="14" stroke-dasharray="${circ}" stroke-dashoffset="${circ}"/>`;
+          svg.style.left = e.clientX + 'px'; svg.style.top = e.clientY + 'px';
+          document.body.appendChild(svg);
+          const fg = svg.querySelector('.fg');
+          let raf = 0, done = false;
+          const cancelLP = () => { cancelAnimationFrame(raf); svg.remove(); window.removeEventListener('pointerup', cancelLP); window.removeEventListener('pointercancel', cancelLP); };
+          const tick = () => {
+            if (interaction?.moved) return cancelLP();
+            const p = Math.min(1, (performance.now() - startT) / dur);
+            fg.style.strokeDashoffset = String(circ * (1 - p));
+            if (p >= 1 && !done) {
+              done = true; cancelLP(); interaction = null;
+              const rows = [
+                ['ID', obj.id],
+                ['Name', obj.name || '(untitled)'],
+                ['Type', obj.type + (obj.kind ? ' · ' + obj.kind : '')],
+                ['Position', `${Math.round(obj.x)}, ${Math.round(obj.y)}`],
+                ['Size', `${Math.round(obj.w)} × ${Math.round(obj.h)}`],
+                ['Rotation', `${Math.round(obj.rotation || 0)}°`],
+                ['Opacity', `${Math.round((obj.opacity ?? 1) * 100)}%`],
+                ['Locked', obj.locked ? 'Yes' : 'No'],
+              ];
+              const preview = obj.type === 'image' && obj.src ? `<img class="inspect-preview" src="${obj.src}" alt="">` : '';
+              openModal({
+                title: 'Element info',
+                bodyHTML: preview + `<div class="inspect-kv">${rows.map(([k, v]) => `<div class="inspect-k">${k}</div><div class="inspect-v">${String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)}</div>`).join('')}</div>`,
+                footHTML: `<button class="btn btn-primary" id="lpClose">Done</button>`,
+                onMount: () => { document.getElementById('lpClose').onclick = closeModal; }
+              });
+              return;
+            }
+            raf = requestAnimationFrame(tick);
+          };
+          raf = requestAnimationFrame(tick);
+          window.addEventListener('pointerup', cancelLP, { once: true });
+          window.addEventListener('pointercancel', cancelLP, { once: true });
+        }
       });
 
       let readout = null;
